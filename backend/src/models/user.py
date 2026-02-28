@@ -42,7 +42,7 @@ class UserBase(SQLModel):
     Used as foundation for all user-related schemas.
     """
 
-    email: EmailStr = Field(description="User's email address (RFC 5322 compliant)")
+    email: EmailStr = Field(unique=True, index=True, description="User's email address (RFC 5322 compliant)")
 
 
 # =============================================================================

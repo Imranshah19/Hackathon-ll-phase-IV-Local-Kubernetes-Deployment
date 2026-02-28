@@ -7,6 +7,7 @@ Provides:
 - Database connectivity status
 """
 
+import asyncio
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -42,19 +43,28 @@ class ReadinessResponse(BaseModel):
     database: Literal["connected", "disconnected"]
 
 
-def check_database_connection() -> bool:
-    """
-    Check if database is reachable.
-
-    Returns:
-        bool: True if database is connected, False otherwise
-    """
+def _check_database_connection_sync() -> bool:
+    """Synchronous helper that performs the actual DB ping."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
     except Exception:
         return False
+
+
+async def check_database_connection() -> bool:
+    """
+    Check if database is reachable without blocking the event loop.
+
+    Runs the synchronous DB call in a thread executor so async handlers
+    are not stalled while waiting for the database.
+
+    Returns:
+        bool: True if database is connected, False otherwise
+    """
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(None, _check_database_connection_sync)
 
 
 @router.get(
@@ -74,7 +84,7 @@ async def health_check() -> JSONResponse:
     Returns service status and database connectivity.
     Used by monitoring systems and load balancers.
     """
-    db_connected = check_database_connection()
+    db_connected = await check_database_connection()
     timestamp = datetime.now(timezone.utc).isoformat()
 
     response_data = {
@@ -122,7 +132,7 @@ async def readiness_probe() -> JSONResponse:
     Checks if the service is ready to accept traffic.
     Returns 503 if database is not connected.
     """
-    db_connected = check_database_connection()
+    db_connected = await check_database_connection()
 
     response_data = {
         "status": "ready" if db_connected else "not_ready",

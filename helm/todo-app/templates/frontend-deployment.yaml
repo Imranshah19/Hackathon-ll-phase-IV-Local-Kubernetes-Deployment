@@ -34,8 +34,11 @@ spec:
               protocol: TCP
           env:
             # Backend API URL - use ingress host for external access
+            # NOTE: Do NOT append /api here; the API client already prefixes every
+            # endpoint with /api/... internally, so adding /api would produce
+            # double-prefixed paths like /api/api/auth/register.
             - name: NEXT_PUBLIC_API_URL
-              value: "http://{{ .Values.ingress.host }}/api"
+              value: "http://{{ .Values.ingress.host }}"
             # Next.js domain key for authentication
             - name: NEXT_DOMAIN_KEY
               valueFrom:
