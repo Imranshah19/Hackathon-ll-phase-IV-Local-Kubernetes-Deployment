@@ -8,7 +8,7 @@ Argon2id is the recommended algorithm by OWASP for password hashing:
 """
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import VerificationError, VerifyMismatchError
 
 # Configure Argon2id with secure defaults
 # These parameters balance security and performance
@@ -61,6 +61,9 @@ def verify_password(hash: str, password: str) -> bool:
         _hasher.verify(hash, password)
         return True
     except VerifyMismatchError:
+        return False
+    except VerificationError:
+        # Hash is malformed or otherwise unverifiable
         return False
 
 

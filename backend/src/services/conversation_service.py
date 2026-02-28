@@ -16,6 +16,7 @@ import logging
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from src.models.base import utc_now
@@ -121,9 +122,11 @@ class ConversationService:
         Returns:
             Tuple of (conversations list, total count)
         """
-        # Get total count
-        count_query = select(Conversation).where(Conversation.user_id == self.user_id)
-        total = len(self.session.exec(count_query).all())
+        # Get total count using SQL COUNT to avoid loading all rows into memory
+        count_result = self.session.exec(
+            select(func.count()).select_from(Conversation).where(Conversation.user_id == self.user_id)
+        ).one()
+        total = count_result
 
         # Get paginated results
         query = (
